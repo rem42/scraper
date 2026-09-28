@@ -77,7 +77,9 @@ Fichiers à connaître (références rapides)
 - `src/Attribute/ExtractAttribute.php` — logique d'attributs
 - `src/Factory/SerializerFactory.php` — serializer
 - `src/Request/` — interfaces pour options HTTP
-- `src/Exception/` — `ScraperException`, `ScraperNotFoundException`, `ClassNotInitializedException`
+- `src/Exception/` — hiérarchie : `ScraperException` (erreur réseau/transport, `getPrevious()` = exception HttpClient)
+  - `ScraperHttpException` (statut hors 2xx : `getStatusCode()`, `getUrl()`, `getResponseContent()`) → `ScraperNotFoundException` (404)
+  - `ScraperConfigurationException` (attribut/Api invalide, levée avant tout appel HTTP) → `ClassNotInitializedException`
 - `tests/` — exemples d'usage et fixtures
 
 Note sur la compatibilité PHP

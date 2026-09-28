@@ -27,4 +27,12 @@ final class PlaceholderResolverTest extends TestCase
         $resolved = PlaceholderResolver::resolve('path/to/{endpoint}', $request);
         $this->assertEquals('path/to/my-endpoint', $resolved);
     }
+
+    public function testUnknownPlaceholderIsLeftUntouched(): void
+    {
+        $request = new TestWithAnnotationParametersRequest();
+
+        $this->assertSame('path/{unknown}', PlaceholderResolver::resolve('path/{unknown}', $request));
+        $this->assertSame('no-placeholder', PlaceholderResolver::resolve('no-placeholder', $request));
+    }
 }

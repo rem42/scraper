@@ -12,15 +12,15 @@ use Scraper\Scraper\Service\PlaceholderResolver;
 
 final class ExtractAttribute
 {
-    /** @var \ReflectionClass<ScraperRequest> */
-    private readonly \ReflectionClass $reflectionClass;
+    /** @var array<class-string<ScraperRequest>, list<array<string, mixed>>> attribute values per class, from the root parent to the class itself */
+    private static array $attributesCache = [];
+
     private Scraper $scraperAttribute;
     private bool $hasScraperAttribute = false;
 
     public function __construct(
         private readonly ScraperRequest $request,
     ) {
-        $this->reflectionClass = new \ReflectionClass($request::class);
         $this->scraperAttribute = new Scraper();
     }
 
@@ -40,7 +40,7 @@ final class ExtractAttribute
             throw new ScraperConfigurationException('scheme is required');
         }
 
-        if (null === $annotation->host) {
+        if (null === $annotation->host || '' === trim($annotation->host)) {
             throw new ScraperConfigurationException('host is required');
         }
 
@@ -69,36 +69,49 @@ final class ExtractAttribute
         return $this->scraperAttribute;
     }
 
-    /**
-     * @param \ReflectionClass<ScraperRequest>|null $reflectionClass
-     */
-    private function traverseHierarchy(?\ReflectionClass $reflectionClass = null): void
+    private function traverseHierarchy(): void
     {
-        if (null === $reflectionClass) {
-            $reflectionClass = $this->reflectionClass;
-        }
-        $parentClass = $reflectionClass->getParentClass();
+        $attributes = self::$attributesCache[$this->request::class] ??= self::collectAttributes($this->request::class);
 
-        if ($parentClass) {
-            $this->traverseHierarchy($parentClass);
-        }
-
-        $attributes = $reflectionClass->getAttributes(Scraper::class);
-
-        if (1 === \count($attributes)) {
+        foreach ($attributes as $vars) {
             $this->hasScraperAttribute = true;
-            $this->extractAttribute($attributes[0]->newInstance());
+            $this->extractAttribute($vars);
         }
     }
 
-    private function extractAttribute(Scraper $attribute): void
+    /**
+     * Reflection results are immutable for a given class: collect them once and reuse on every request.
+     *
+     * @param class-string<ScraperRequest> $class
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function collectAttributes(string $class): array
+    {
+        $collected = [];
+        $reflectionClass = new \ReflectionClass($class);
+
+        do {
+            $attributes = $reflectionClass->getAttributes(Scraper::class);
+
+            if ([] !== $attributes) {
+                /** @var array<string, mixed> $vars */
+                $vars = get_object_vars($attributes[0]->newInstance());
+                array_unshift($collected, $vars);
+            }
+        } while ($reflectionClass = $reflectionClass->getParentClass());
+
+        return $collected;
+    }
+
+    /**
+     * @param array<string, mixed> $vars
+     */
+    private function extractAttribute(array $vars): void
     {
         $scraper = new Scraper();
 
         $this->initDefaultValues($scraper);
-
-        /** @var array<string, mixed> $vars */
-        $vars = get_object_vars($attribute);
 
         $this->extractChildValues($scraper, $vars);
 

@@ -10,20 +10,42 @@ use Scraper\Scraper\Request\ScraperRequest;
 
 final class ApiFactory
 {
+    /** @var array<class-string<ScraperRequest>, \ReflectionClass<AbstractApi>> */
+    private static array $cache = [];
+
     /**
      * @return \ReflectionClass<AbstractApi>
+     *
+     * @throws ScraperConfigurationException
      */
     public static function getReflectionClass(ScraperRequest $request): \ReflectionClass
     {
-        $class = new \ReflectionClass($request);
+        return self::$cache[$request::class] ??= self::resolve($request::class);
+    }
 
-        /** @var class-string<AbstractApi> $apiClass */
-        $apiClass = str_replace('Request', 'Api', $class->getName());
+    /**
+     * @param class-string<ScraperRequest> $requestClass
+     *
+     * @return \ReflectionClass<AbstractApi>
+     */
+    private static function resolve(string $requestClass): \ReflectionClass
+    {
+        $apiClass = str_replace('Request', 'Api', $requestClass);
 
-        if (!class_exists($apiClass) || !is_subclass_of($apiClass, AbstractApi::class)) {
-            throw new ScraperConfigurationException('Api class for this request not exist or is invalid: ' . $apiClass);
+        if (!class_exists($apiClass)) {
+            throw new ScraperConfigurationException(\sprintf('Api class "%s" not found for request "%s"', $apiClass, $requestClass));
         }
 
-        return new \ReflectionClass($apiClass);
+        if (!is_subclass_of($apiClass, AbstractApi::class)) {
+            throw new ScraperConfigurationException(\sprintf('Api class "%s" must extend "%s"', $apiClass, AbstractApi::class));
+        }
+
+        $reflectionClass = new \ReflectionClass($apiClass);
+
+        if (!$reflectionClass->isInstantiable()) {
+            throw new ScraperConfigurationException(\sprintf('Api class "%s" is not instantiable', $apiClass));
+        }
+
+        return $reflectionClass;
     }
 }

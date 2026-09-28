@@ -23,6 +23,17 @@ use Symfony\Component\Serializer\Serializer;
 
 class SerializerFactory
 {
+    private static ?Serializer $shared = null;
+
+    /**
+     * Returns a lazily-built serializer shared across calls. Building a serializer (metadata factory,
+     * property info extractors, normalizers) is costly and its internal caches benefit from reuse.
+     */
+    public static function getShared(): Serializer
+    {
+        return self::$shared ??= self::create();
+    }
+
     public static function create(): Serializer
     {
         $classMetadataFactory = new ClassMetadataFactory(new AttributeLoader());

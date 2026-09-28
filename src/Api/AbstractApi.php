@@ -19,6 +19,6 @@ abstract class AbstractApi implements ApiInterface
         protected ScraperConfig $scraper,
         protected ResponseInterface $response,
     ) {
-        $this->serializer = SerializerFactory::create();
+        $this->serializer = SerializerFactory::getShared();
     }
 }
