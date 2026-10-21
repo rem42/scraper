@@ -117,6 +117,7 @@ Non-exhaustive list of published scrapers
 - rem42/scraper-jeuxvideo
 - rem42/scraper-prestashop
 - rem42/scraper-shopify
+- rem42/scraper-anilist
 - rem42/scraper-steam
 - rem42/scraper-tmdb
 - rem42/scraper-tnt
