@@ -22,12 +22,12 @@ final class ClientTest extends TestCase
 {
     public function testSend(): void
     {
-        $responseInterface = $this->createMock(ResponseInterface::class);
+        $responseInterface = $this->createStub(ResponseInterface::class);
         $responseInterface
             ->method('getStatusCode')->willReturn(200)
         ;
 
-        $httpClient = $this->createMock(HttpClientInterface::class);
+        $httpClient = $this->createStub(HttpClientInterface::class);
         $httpClient
             ->method('request')->willReturn($responseInterface)
         ;
@@ -42,8 +42,8 @@ final class ClientTest extends TestCase
 
     public function testResponseWithException(): void
     {
-        $exception = $this->createMock(ServerExceptionInterface::class);
-        $httpClient = $this->createMock(HttpClientInterface::class);
+        $exception = $this->createStub(ServerExceptionInterface::class);
+        $httpClient = $this->createStub(HttpClientInterface::class);
         $httpClient
             ->method('request')->willThrowException($exception)
         ;
@@ -57,12 +57,12 @@ final class ClientTest extends TestCase
 
     public function testSendWrongStatusCode(): void
     {
-        $responseInterface = $this->createMock(ResponseInterface::class);
+        $responseInterface = $this->createStub(ResponseInterface::class);
         $responseInterface
             ->method('getStatusCode')->willReturn(404)
         ;
 
-        $httpClient = $this->createMock(HttpClientInterface::class);
+        $httpClient = $this->createStub(HttpClientInterface::class);
         $httpClient
             ->method('request')->willReturn($responseInterface)
         ;
